@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกการเดินทาง: เทอม 2/2568 (ครูวิทยาศาสตร์ - Cloud)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;800&family=Mali:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#dcfce7 2px, transparent 2px);
+            background-size: 24px 24px;
+        }
+        
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 12px;
+            padding: 10px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 640px) {
+            .board-grid {
+                grid-template-columns: repeat(8, 1fr); 
+            }
+        }
+
+        .cell {
+            aspect-ratio: 1/1;
+            border-radius: 16px;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            background-color: white;
+            border: 2px solid transparent;
+        }
+
+        .cell:hover {
+            transform: translateY(-5px) scale(1.03) !important;
+            z-index: 20;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+
+        .cell.weekend {
+            background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+            border: 2px dashed #fda4af;
+        }
+
+        .cell.holiday {
+            background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+            border: 2px solid #fdba74;
+        }
+        
+        .cell.current {
+            border: 3px solid #16a34a !important;
+            box-shadow: 0 0 15px rgba(22, 163, 74, 0.5);
+            transform: scale(1.1) !important;
+            z-index: 30;
+        }
+
+        .cell-header {
+            font-size: 0.75rem;
+            font-weight: bold;
+            padding: 4px 8px;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.6);
+            backdrop-filter: blur(2px);
+            border-radius: 14px 14px 0 0;
+        }
+
+        .cell-content {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            font-size: 0.8rem;
+            text-align: center;
+            padding: 2px;
+            position: relative;
+        }
+
+        .bg-icon {
+            font-size: 2.5rem;
+            opacity: 0.15;
+            transition: all 0.3s ease;
+        }
+        
+        .cell:hover .bg-icon {
+            opacity: 0.4;
+            transform: scale(1.1);
+        }
+
+        .note-indicator {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: #2563eb;
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            z-index: 5;
+        }
+
+        .avatar {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5rem;
+            color: #dc2626;
+            filter: drop-shadow(0 4px 2px rgba(0,0,0,0.2));
+            z-index: 40;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translate(-50%, -50%); }
+            to { transform: translate(-50%, -65%); }
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 24px;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+            border: 4px solid #e2e8f0;
+            font-family: 'Mali', cursive;
+        }
+        
+        .login-glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #10b981;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        h1, h2, h3 { font-family: 'Mali', cursive; }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-4 shadow-lg sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-3xl font-bold drop-shadow-md"><i class="fa-solid fa-cloud mr-2"></i>Mission: ฝึกสอนวิทย์ (Cloud)</h1>
+                <p class="text-teal-100 text-xs md:text-base font-sarabun">1 ธ.ค. 68 - 11 เม.ย. 69 (ออนไลน์)</p>
+            </div>
+            <div class="flex gap-2 items-center">
+                <span id="userDisplay" class="text-xs bg-black/20 px-2 py-1 rounded-lg text-emerald-100 hidden md:inline-block"></span>
+                <button onclick="logout()" class="text-white/70 hover:text-white px-2 py-1 rounded text-xs transition" title="ออกจากระบบ">
+                    <i class="fa-solid fa-sign-out-alt"></i>
+                </button>
+                <button onclick="scrollToCurrent()" class="bg-white text-teal-700 px-4 py-2 rounded-full text-sm font-bold hover:bg-yellow-100 shadow-md transition transform hover:scale-105 ml-2">
+                    <i class="fa-solid fa-location-dot mr-1"></i> วาร์ป
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Controls -->
+    <div class="max-w-5xl mx-auto mt-6 px-4 flex flex-wrap justify-between items-center gap-4">
+        <div class="text-sm text-gray-700 bg-white/80 p-3 rounded-xl shadow-sm backdrop-blur-sm">
+            <span class="font-bold mr-2">สถานะ:</span>
+            <span id="syncStatus" class="inline-flex items-center text-gray-500 text-xs">
+                <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> กำลังเชื่อมต่อ...
+            </span>
+        </div>
+        <button onclick="clearNote()" class="text-xs text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-1 rounded transition">
+            <i class="fa-solid fa-trash mr-1"></i>ลบโน้ตวันนี้
+        </button>
+    </div>
+
+    <!-- Game Board -->
+    <div id="gameBoard" class="board-grid mt-6 mb-12">
+        <!-- Cells generated by JS -->
+    </div>
+
+    <!-- Login Modal (Force Show on Start if no ID) -->
+    <div id="loginModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-teal-900/50 backdrop-blur-sm transition-opacity duration-300">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4 login-glass text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-teal-400 to-emerald-500"></div>
+            <div class="mb-6 inline-block p-4 bg-emerald-100 rounded-full text-emerald-600 text-4xl shadow-inner">
+                <i class="fa-solid fa-user-astronaut"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">ระบุตัวตน</h2>
+            <p class="text-gray-500 text-sm mb-6 font-sarabun">กรุณากรอก <b>"รหัสนักศึกษา"</b> หรือ <b>"ชื่อเล่น"</b> เพื่อใช้ซิงค์ข้อมูล (ใช้ชื่อเดิมเมื่อเข้าใหม่)</p>
+            
+            <input type="text" id="usernameInput" class="w-full px-4 py-3 text-center text-lg border-2 border-gray-200 rounded-xl focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-200 bg-gray-50 mb-4 transition" placeholder="ตั้งชื่อไอดีของคุณ..." onkeyup="if(event.key==='Enter') login()">
+            
+            <button id="loginBtn" onclick="login()" class="w-full bg-gradient-to-r from-teal-500 to-emerald-600 text-white font-bold py-3 rounded-xl hover:shadow-lg transform active:scale-95 transition flex justify-center items-center gap-2">
+                <span>เริ่มใช้งาน</span> <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Note Modal -->
+    <div id="noteModal" class="modal">
+        <div class="modal-content relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition">
+                <i class="fa-solid fa-xmark text-2xl"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-2">
+                <div id="modalIcon" class="text-3xl text-teal-600"></div>
+                <div>
+                    <h2 id="modalDate" class="text-2xl font-bold text-gray-800">วันที่...</h2>
+                    <p id="modalHoliday" class="text-sm text-orange-500 font-bold font-sarabun"></p>
+                </div>
+            </div>
+            <div class="mb-6 mt-4">
+                <label class="block text-gray-600 text-sm font-bold mb-2 font-sarabun">
+                    <i class="fa-solid fa-pen-fancy mr-1"></i> บันทึกกิจกรรม
+                </label>
+                <textarea id="activityNote" class="w-full px-4 py-3 text-gray-700 border-2 border-teal-100 rounded-xl focus:outline-none focus:border-teal-400 bg-teal-50/30 font-sarabun transition" rows="5" placeholder="บันทึกแผนการสอน หรือ กิจกรรม..."></textarea>
+            </div>
+            <div class="flex justify-end gap-3 font-sarabun">
+                <button onclick="closeModal()" class="px-5 py-2 text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition">ปิด</button>
+                <button onclick="saveNote()" class="px-5 py-2 text-white bg-gradient-to-r from-teal-500 to-emerald-500 rounded-xl hover:shadow-lg transition">
+                    <i class="fa-solid fa-save mr-1"></i> บันทึก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, onSnapshot, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // Firebase Config
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app';
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- Configuration (Variables) ---
+        const START_DATE = new Date('2025-12-01');
+        const END_DATE = new Date('2026-04-11');
+        const TOTAL_SLOTS = 136;
+        
+        const IMPORTANT_DATES = {
+            '2025-12-05': { name: 'วันพ่อแห่งชาติ', icon: 'fa-ribbon' },
+            '2025-12-10': { name: 'วันรัฐธรรมนูญ', icon: 'fa-landmark' },
+            '2025-12-31': { name: 'วันสิ้นปี', icon: 'fa-champagne-glasses' },
+            '2026-01-01': { name: 'วันขึ้นปีใหม่', icon: 'fa-gift' },
+            '2026-01-10': { name: 'วันเด็กแห่งชาติ', icon: 'fa-child-reaching' },
+            '2026-01-16': { name: 'วันครูแห่งชาติ', icon: 'fa-chalkboard-user' }, 
+            '2026-02-14': { name: 'วันวาเลนไทน์', icon: 'fa-heart' },
+            '2026-03-04': { name: 'วันมาฆบูชา', icon: 'fa-hands-praying' }, 
+            '2026-04-06': { name: 'วันจักรี', icon: 'fa-crown' },
+            '2026-04-13': { name: 'วันสงกรานต์', icon: 'fa-water' }, 
+        };
+
+        const SCIENCE_ICONS = [
+            'fa-flask', 'fa-dna', 'fa-atom', 'fa-microscope', 'fa-vial', 
+            'fa-book-open', 'fa-clipboard-check', 'fa-brain', 'fa-leaf', 
+            'fa-calculator', 'fa-lightbulb', 'fa-rocket', 'fa-seedling',
+            'fa-magnet', 'fa-stethoscope', 'fa-glasses', 'fa-robot'
+        ];
+        const BG_COLORS = ['bg-slate-50', 'bg-zinc-50', 'bg-neutral-50', 'bg-sky-50', 'bg-teal-50', 'bg-emerald-50', 'bg-green-50', 'bg-lime-50'];
+
+        // --- State ---
+        let currentUserId = localStorage.getItem('scienceTeacher_userId');
+        let activityData = {};
+        let currentOpenIndex = null;
+        let unsubscribe = null;
+        let isAuthReady = false;
+
+        // --- Init Board Logic ---
+        initBoard();
+
+        // 1. Auth Init (Silent Background)
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.warn("Auth Init Weak:", error);
+            }
+        };
+
+        initAuth();
+
+        // 2. Watch Auth State
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                isAuthReady = true;
+                // If ID is already saved, sync immediately
+                if (currentUserId) {
+                     setupRealtimeListener();
+                     updateUserDisplay();
+                     // Also hide modal if it happens to be open
+                     const modal = document.getElementById('loginModal');
+                     modal.classList.add('opacity-0', 'pointer-events-none');
+                     setTimeout(() => { modal.style.display = 'none'; }, 300);
+                }
+            }
+        });
+
+        // 3. User Login Action (Robust Offline-First)
+        window.login = async () => {
+            const input = document.getElementById('usernameInput');
+            const val = input.value.trim();
+            if(val.length < 3) {
+                alert("กรุณาตั้งชื่ออย่างน้อย 3 ตัวอักษร");
+                return;
+            }
+            
+            // Set Loading UI
+            const btn = document.getElementById('loginBtn');
+            btn.innerHTML = '<div class="loader"></div>';
+            btn.disabled = true;
+
+            // --- KEY CHANGE: ALLOW ENTRY IMMEDIATELY ---
+            currentUserId = val;
+            localStorage.setItem('scienceTeacher_userId', currentUserId);
+            updateUserDisplay();
+
+            // Try to force auth check quickly (max 2 seconds)
+            if (!auth.currentUser) {
+                try {
+                    // Race: Auth vs Timeout
+                    await Promise.race([
+                        initAuth(),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2000))
+                    ]);
+                } catch (e) {
+                    console.warn("Auth timeout - proceeding offline");
+                }
+            }
+
+            // Enter the App regardless of Auth status
+            const modal = document.getElementById('loginModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                modal.style.display = 'none';
+            }, 300);
+
+            // Attempt sync if possible
+            if (auth.currentUser) {
+                setupRealtimeListener();
+            } else {
+                // Show offline status
+                document.getElementById('syncStatus').innerHTML = '<span class="text-orange-500"><i class="fa-solid fa-wifi-slash"></i> โหมดออฟไลน์ (บันทึกลงเครื่อง)</span>';
+                // Try again in background
+                initAuth().then(() => {
+                    if(auth.currentUser) setupRealtimeListener();
+                });
+            }
+        };
+
+        window.logout = () => {
+            if(confirm('คุณต้องการออกจากระบบหรือไม่?')) {
+                localStorage.removeItem('scienceTeacher_userId');
+                location.reload();
+            }
+        };
+
+        function updateUserDisplay() {
+            if(currentUserId) {
+                document.getElementById('userDisplay').innerText = `ID: ${currentUserId}`;
+            }
+        }
+
+        // 4. Firestore Sync (Realtime)
+        function setupRealtimeListener() {
+            if (!currentUserId || !auth.currentUser) return;
+            
+            if (unsubscribe) unsubscribe();
+
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'teacher_journeys', currentUserId);
+            const statusEl = document.getElementById('syncStatus');
+            
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-teal-500 mr-1"></i> กำลังซิงค์...';
+
+            unsubscribe = onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    activityData = docSnap.data().activities || {};
+                } else {
+                    activityData = {}; 
+                }
+                statusEl.innerHTML = '<i class="fa-solid fa-wifi text-green-500 mr-1"></i> ออนไลน์ (บันทึกแล้ว)';
+                initBoard(); 
+            }, (error) => {
+                console.error("Sync Error:", error);
+                statusEl.innerHTML = '<span class="text-orange-500"><i class="fa-solid fa-triangle-exclamation"></i> ซิงค์ไม่ได้ (ใช้ข้อมูลเดิม)</span>';
+            });
+        }
+
+        // 5. Save Data (Hybrid: Local + Cloud)
+        window.saveNote = async () => {
+            if (!currentOpenIndex) return;
+            
+            const note = document.getElementById('activityNote').value;
+            const statusEl = document.getElementById('syncStatus');
+            
+            // 1. Update Local State Immediately
+            if (note.trim() === "") {
+                delete activityData[currentOpenIndex];
+            } else {
+                activityData[currentOpenIndex] = note;
+            }
+            
+            closeModal();
+            initBoard();
+
+            // 2. Try Cloud Save
+            if (currentUserId && auth.currentUser) {
+                statusEl.innerHTML = '<i class="fa-solid fa-cloud-arrow-up text-blue-500 mr-1"></i> กำลังอัปโหลด...';
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'teacher_journeys', currentUserId);
+                    await setDoc(docRef, { 
+                        lastUpdated: new Date().toISOString(),
+                        activities: activityData 
+                    }, { merge: true });
+                } catch (e) {
+                    console.error("Save failed", e);
+                    statusEl.innerHTML = '<span class="text-red-500">บันทึกลง Cloud พลาด (แต่ในเครื่องอยู่ครบ)</span>';
+                }
+            } else {
+                statusEl.innerHTML = '<span class="text-orange-500">บันทึกในเครื่องแล้ว (ยังไม่ออนไลน์)</span>';
+            }
+        };
+
+        window.clearNote = async () => {
+             if (!currentOpenIndex) return;
+             if(confirm("ต้องการลบโน้ตของวันนี้?")) {
+                 document.getElementById('activityNote').value = "";
+                 saveNote();
+             }
+        };
+
+        // --- Board Logic ---
+        function formatThaiDate(date) {
+            const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+            return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear() + 543}`;
+        }
+        function getDateKey(date) { return date.toISOString().split('T')[0]; }
+
+        function initBoard() {
+            const board = document.getElementById('gameBoard');
+            if(!board) return;
+            board.innerHTML = '';
+
+            let currentDate = new Date(START_DATE);
+            const today = new Date();
+            const diffTime = Math.abs(END_DATE - START_DATE);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; 
+
+            for (let i = 1; i <= TOTAL_SLOTS; i++) {
+                let dateObj = null;
+                let dateKey = null;
+                let isToday = false;
+                let isWeekend = false;
+                let holidayInfo = null;
+                
+                if (i <= diffDays) {
+                    dateObj = new Date(currentDate);
+                    dateKey = getDateKey(dateObj);
+                    if (dateKey === getDateKey(today)) isToday = true;
+                    const dayOfWeek = dateObj.getDay();
+                    if (dayOfWeek === 0 || dayOfWeek === 6) isWeekend = true;
+                    if (IMPORTANT_DATES[dateKey]) holidayInfo = IMPORTANT_DATES[dateKey];
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+
+                const iconIndex = i % SCIENCE_ICONS.length;
+                const colorIndex = i % BG_COLORS.length;
+                const rotation = (i % 5) - 2; 
+                const visualIcon = holidayInfo ? holidayInfo.icon : (isWeekend ? 'fa-mug-hot' : SCIENCE_ICONS[iconIndex]);
+
+                const cell = document.createElement('div');
+                let classes = `cell relative overflow-hidden `;
+                if (holidayInfo) classes += 'holiday ';
+                else if (isWeekend) classes += 'weekend ';
+                else classes += 'weekday ' + BG_COLORS[colorIndex] + ' ';
+
+                if (isToday) classes += 'current ';
+
+                cell.className = classes;
+                cell.style.transform = `rotate(${rotation}deg)`;
+                
+                cell.onclick = () => window.openModal(i, dateKey, holidayInfo, dateObj, visualIcon);
+                cell.id = `slot-${i}`;
+
+                const header = document.createElement('div');
+                header.className = 'cell-header';
+                header.innerHTML = `
+                    <span class="text-gray-400 font-mono opacity-70 text-xs">#${i}</span>
+                    <span class="${holidayInfo ? 'text-orange-600' : 'text-teal-800'} text-xs">
+                        ${dateObj ? formatThaiDate(dateObj) : 'END'}
+                    </span>
+                `;
+                cell.appendChild(header);
+
+                if (isToday) {
+                    const avatar = document.createElement('div');
+                    avatar.className = 'avatar';
+                    avatar.innerHTML = '<i class="fa-solid fa-user-graduate"></i>';
+                    cell.appendChild(avatar);
+                }
+
+                const content = document.createElement('div');
+                content.className = 'cell-content';
+                const bgIcon = document.createElement('i');
+                bgIcon.className = `fa-solid ${visualIcon} bg-icon ${holidayInfo ? 'text-orange-300' : (isWeekend ? 'text-rose-300' : 'text-teal-700')}`;
+                content.appendChild(bgIcon);
+                if (holidayInfo) {
+                    const label = document.createElement('div');
+                    label.className = "absolute bottom-1 w-full text-center px-1";
+                    label.innerHTML = `<span class="bg-white/90 px-1 py-0.5 rounded text-[10px] text-orange-600 font-bold shadow-sm whitespace-nowrap overflow-hidden text-ellipsis block">${holidayInfo.name}</span>`;
+                    content.appendChild(label);
+                }
+                cell.appendChild(content);
+
+                if (dateKey && activityData[dateKey]) {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'note-indicator';
+                    indicator.innerHTML = `<i class="fa-solid fa-check"></i>`;
+                    cell.appendChild(indicator);
+                }
+
+                board.appendChild(cell);
+            }
+        }
+
+        // --- Window Functions ---
+        window.openModal = (index, dateKey, holidayInfo, dateObj, iconClass) => {
+            if (!dateKey) return; 
+            currentOpenIndex = dateKey; 
+            
+            const modal = document.getElementById('noteModal');
+            document.getElementById('modalDate').innerText = formatThaiDate(dateObj);
+            document.getElementById('modalHoliday').innerText = holidayInfo ? holidayInfo.name : '';
+            document.getElementById('activityNote').value = activityData[dateKey] || '';
+            document.getElementById('modalIcon').innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+
+            modal.classList.add('active');
+            document.getElementById('activityNote').focus();
+        };
+
+        window.closeModal = () => {
+            document.getElementById('noteModal').classList.remove('active');
+            currentOpenIndex = null;
+        };
+        
+        window.scrollToCurrent = () => {
+            const currentCell = document.querySelector('.current');
+            if (currentCell) currentCell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            else alert("ยังไม่ถึงวันเปิดเทอม หรือจบเทอมแล้ว");
+        };
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('noteModal');
+            if (event.target == modal) window.closeModal();
+        }
+
+    </script>
+</body>
+</html>
